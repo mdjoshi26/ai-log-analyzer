@@ -1,13 +1,24 @@
 import os
-from huggingface_hub import InferenceClient
+from pathlib import Path
+
 from dotenv import load_dotenv
+from huggingface_hub import InferenceClient
 
-load_dotenv()
+# Celery/worker cwd is unreliable; load env from backend and repo root.
+_backend_dir = Path(__file__).resolve().parents[2]
+_repo_dir = _backend_dir.parent
+load_dotenv(_repo_dir / ".env")
+load_dotenv(_backend_dir / ".env")
 
-client = InferenceClient(
-    model="mistralai/Mistral-7B-Instruct-v0.2",
-    token=os.getenv("HUGGINGFACEHUB_API_TOKEN")
-)
+_DEFAULT_MODEL = "mistralai/Mistral-7B-Instruct-v0.2"
+# hf-inference returns 404 for many hub models on serverless chat; "auto" uses your HF inference
+# provider order (often featherless/conversational — works with chat_completion, not text_generation).
+_DEFAULT_PROVIDER = "auto"
+
+
+def _hf_token():
+    return os.getenv("HF_TOKEN") or os.getenv("HUGGINGFACEHUB_API_TOKEN")
+
 
 def analyze_logs(query, docs):
     context = "\n".join([d["text"] for d in docs])
@@ -27,7 +38,21 @@ Logs:
 {context}
 
 Question: {query}
-"""
+    """
 
-    response = client.text_generation(prompt, max_new_tokens=300)
-    return response
+    token = _hf_token()
+    if not token:
+        raise ValueError(
+            "Missing Hugging Face token: set HF_TOKEN or HUGGINGFACEHUB_API_TOKEN "
+            f"in {_backend_dir / '.env'} or {_repo_dir / '.env'} (see https://huggingface.co/settings/tokens)"
+        )
+
+    model = os.getenv("HF_LLM_MODEL", _DEFAULT_MODEL)
+    provider = os.getenv("HF_INFERENCE_PROVIDER", _DEFAULT_PROVIDER)
+    client = InferenceClient(model=model, token=token, provider=provider)
+    out = client.chat_completion(
+        messages=[{"role": "user", "content": prompt.strip()}],
+        max_tokens=300,
+    )
+    choice = out.choices[0].message
+    return (choice.content or "").strip()

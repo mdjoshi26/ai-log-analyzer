@@ -20,7 +20,7 @@ def query(q: str):
 @router.get("/result/{task_id}")
 def get_result(task_id: str):
     res = celery_app.AsyncResult(task_id)
-    return {
-        "status": res.status,
-        "result": res.result
-    }
+    result = res.result
+    if res.status == "FAILURE":
+        result = str(result) if result is not None else "Task failed"
+    return {"status": res.status, "result": result}

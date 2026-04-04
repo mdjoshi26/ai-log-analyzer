@@ -39,13 +39,13 @@ app.use('*all', async (req, res) => {
 
     /** @type {string} */
     let template
-    /** @type {import('./src/entry-server.js').render} */
+    /** @type {import('./src/entry-server.jsx').render} */
     let render
     if (!isProduction) {
       // Always read fresh template in development
       template = await fs.readFile('./index.html', 'utf-8')
       template = await vite.transformIndexHtml(url, template)
-      render = (await vite.ssrLoadModule('/src/entry-server.js')).render
+      render = (await vite.ssrLoadModule('/src/entry-server.jsx')).render
     } else {
       template = templateHtml
       render = (await import('./dist/server/entry-server.js')).render

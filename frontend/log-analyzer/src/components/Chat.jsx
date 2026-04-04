@@ -5,6 +5,7 @@ export default function Chat() {
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
+  const [error, setError] = useState(null);
 
   const pollResult = async (taskId) => {
     let done = false;
@@ -16,18 +17,34 @@ export default function Chat() {
         setResult(res.result);
         setLoading(false);
         done = true;
+      } else if (res.status === "FAILURE") {
+        setError(typeof res.result === "string" ? res.result : "Task failed");
+        setLoading(false);
+        done = true;
       } else {
-        await new Promise((r) => setTimeout(r, 2000)); // wait 2 sec
+        await new Promise((r) => setTimeout(r, 2000));
       }
     }
   };
 
   const handleQuery = async () => {
+    const q = query.trim();
+    if (!q) return;
+
     setLoading(true);
     setResult(null);
+    setError(null);
 
-    const res = await queryLogs(query);
-    pollResult(res.task_id);
+    try {
+      const res = await queryLogs(q);
+      if (!res.task_id) {
+        throw new Error("No task_id from server");
+      }
+      await pollResult(res.task_id);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      setLoading(false);
+    }
   };
 
   return (
@@ -43,6 +60,12 @@ export default function Chat() {
       <button onClick={handleQuery}>Analyze</button>
 
       {loading && <p>Analyzing logs...</p>}
+
+      {error && (
+        <p style={{ color: "crimson", marginTop: 12 }} role="alert">
+          {error}
+        </p>
+      )}
 
       {result && (
         <div style={{ marginTop: 20 }}>

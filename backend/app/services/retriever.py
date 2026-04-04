@@ -4,18 +4,18 @@ from app.db.vector_store import client, COLLECTION
 def retrieve(query: str):
     q_vec = embed(query)
 
-    hits = client.search(
+    response = client.query_points(
         collection_name=COLLECTION,
-        query_vector=q_vec,
+        query=q_vec,
         limit=5,
-        with_payload=True
+        with_payload=True,
     )
 
     results = []
-    for h in hits:
+    for h in response.points:
         results.append({
             "text": h.payload["text"],
-            "score": h.score
+            "score": h.score,
         })
 
     return results

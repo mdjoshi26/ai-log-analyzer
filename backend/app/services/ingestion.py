@@ -1,4 +1,5 @@
 import uuid
+from qdrant_client.models import PointStruct
 from app.services.embeddings import embed
 from app.db.vector_store import client, COLLECTION
 
@@ -19,11 +20,13 @@ def parse_and_store(file_bytes):
     for chunk in chunks:
         vector = embed(chunk)
 
-        points.append({
-            "id": str(uuid.uuid4()),
-            "vector": vector,
-            "payload": {"text": chunk}
-        })
+        points.append(
+            PointStruct(
+                id=str(uuid.uuid4()),
+                vector=vector,
+                payload={"text": chunk},
+            )
+        )
 
     client.upsert(collection_name=COLLECTION, points=points)
 

@@ -13,14 +13,23 @@ export const uploadLogs = async (file) => {
 };
 
 export const queryLogs = async (query) => {
-  const res = await fetch(`${BASE_URL}/query?q=${query}`, {
+  const q = encodeURIComponent(query);
+  const res = await fetch(`${BASE_URL}/query?q=${q}`, {
     method: "POST",
   });
 
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(text || `HTTP ${res.status}`);
+  }
   return res.json();
 };
 
 export const getResult = async (taskId) => {
   const res = await fetch(`${BASE_URL}/result/${taskId}`);
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(text || `HTTP ${res.status}`);
+  }
   return res.json();
 };

@@ -4,6 +4,16 @@ TraceAI is a full-stack, AI-powered log analysis application that helps engineer
 
 The application uses retrieval-augmented generation (RAG) to split and embed uploaded logs, retrieve the entries most relevant to a question, and pass that context to a Hugging Face language model for analysis.
 
+## Screenshots
+
+### Log analysis dashboard
+
+![TraceAI log analysis dashboard](docs/images/Screenshot%202026-10-15%20at%207.33.21%E2%80%AFPM.png)
+
+### Investigating an uploaded log
+
+![TraceAI analyzing an uploaded log](docs/images/Screenshot%202026-10-15%20at%207.53.59%E2%80%AFPM.png)
+
 ## Tech stack
 
 - React and Vite for the frontend

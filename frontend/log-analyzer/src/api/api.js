@@ -9,6 +9,10 @@ export const uploadLogs = async (file) => {
     body: formData,
   });
 
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(text || `Upload failed (HTTP ${res.status})`);
+  }
   return res.json();
 };
 
